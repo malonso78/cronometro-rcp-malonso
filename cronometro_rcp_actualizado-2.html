@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101820">
+<title>Cronómetro RCP</title>
+<style>
+:root{color-scheme:dark;--bg:#101820;--panel:#1b2933;--muted:#a9bac5}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100svh}
+main{max-width:620px;margin:auto;padding:calc(env(safe-area-inset-top) + 18px) 18px calc(env(safe-area-inset-bottom) + 24px);display:flex;flex-direction:column;gap:18px}
+header{text-align:center}
+h1{font-size:clamp(24px,6vw,34px);letter-spacing:.08em;margin:4px 0 0}
+.sub{color:var(--muted);font-size:12px;letter-spacing:.12em;margin-top:6px}
+.clock-wrap{background:#071017;border:1px solid #31424e;border-radius:24px;padding:22px 10px 18px;text-align:center;box-shadow:0 10px 30px #0005}
+#clock{font-variant-numeric:tabular-nums;font-weight:800;letter-spacing:-.06em;line-height:1;font-size:clamp(82px,22vw,148px);white-space:nowrap}
+.timer-tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.timer-tab{background:#1b2933;border:1px solid #405461;border-radius:16px;padding:14px 8px;text-align:center;min-height:auto;box-shadow:none}
+.timer-tab span{display:block;color:#a9bac5;font-size:11px;letter-spacing:.08em;font-weight:700}
+.timer-tab strong{display:block;font-size:clamp(27px,8vw,40px);font-variant-numeric:tabular-nums;margin-top:5px}
+.timer-tab small{display:block;color:#a9bac5;font-size:11px;margin-top:3px}
+#interval{display:none;background:#17232c;border:1px solid #405461;border-radius:14px;padding:10px;text-align:center;color:#c7d5dd;font-size:13px}
+#interval strong{font-variant-numeric:tabular-nums;font-size:20px;margin-left:6px}
+#status{margin-top:12px;color:#b9c9d2;font-size:14px;min-height:20px}
+.buttons{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+button{border:0;border-radius:18px;color:#fff;font-weight:800;font-size:clamp(17px,4.5vw,22px);min-height:92px;padding:16px 10px;touch-action:manipulation;box-shadow:0 5px 0 #0004}
+button:active{transform:translateY(2px);box-shadow:0 3px 0 #0004}
+button small{display:block;font-size:12px;font-weight:500;margin-top:6px;opacity:.9}
+#rcp{grid-column:1/-1;background:#16834b;min-height:82px}
+#shock{background:#b52d32}
+#epi{background:#a66a12}
+#reset{background:#344550;min-height:54px;font-size:15px}
+.procedure-buttons{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.procedure-buttons button{min-height:52px;padding:9px 8px;font-size:14px;border-radius:13px;box-shadow:0 3px 0 #0004}
+#venous{background:#276b83}
+#igel{background:#526b8b}
+#beat{background:#285b80;min-height:64px;font-size:17px}
+#beat.active{background:#176b9f}
+section{background:var(--panel);border-radius:18px;padding:16px}
+h2{font-size:17px;margin:0 0 12px}
+#log{display:flex;flex-direction:column;gap:8px;max-height:220px;overflow:auto}
+.entry{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #ffffff18;padding:8px 0;font-size:14px}
+.entry:last-child{border:0}
+.entry strong{font-variant-numeric:tabular-nums}
+.empty{color:var(--muted);font-size:14px}
+ .note{color:var(--muted);font-size:11px;line-height:1.45;text-align:center}
+.footer{color:#71818b;font-size:11px;letter-spacing:.08em;text-align:center;margin-top:-8px;padding-bottom:4px}
+</style>
+</head>
+<body>
+<main>
+<header><h1>CRONÓMETRO RCP</h1><div class="sub">CONTROL DE TIEMPOS</div></header>
+<div class="clock-wrap" aria-live="off">
+  <div id="clock">00:00</div>
+  <div id="status">Listo para comenzar</div>
+</div>
+<div class="timer-tabs" aria-live="off">
+  <div class="timer-tab"><span>RCP TOTAL</span><strong id="totalClock">00:00</strong><small>Desde el inicio hasta finalizar</small></div>
+  <div class="timer-tab"><span>CICLO ACTUAL</span><strong id="cycleClock">00:00</strong><small>Se reinicia con descarga/adrenalina</small></div>
+</div>
+<div id="interval">Cuenta atrás de 2 minutos<strong id="countdownClock">02:00</strong></div>
+<div class="buttons">
+  <button id="rcp">INICIO DE RCP<small>Toca de nuevo para finalizar y guardar</small></button>
+  <button id="shock">DESCARGA<small>Cuenta atrás · 2 minutos</small></button>
+  <button id="epi">ADRENALINA<small>Cuenta atrás · 2 minutos</small></button>
+</div>
+<div class="procedure-buttons" aria-label="Registro de procedimientos">
+  <button id="venous" type="button">💉 VÍA VENOSA</button>
+  <button id="igel" type="button">🫁 i-gel</button>
+</div>
+<button id="beat" aria-pressed="false">▶ INICIAR RITMO 100/MIN<small>Pitido regular cada 0,6 segundos</small></button>
+<button id="reset">REINICIAR CRONÓMETRO</button>
+<section>
+  <h2>Registro de tiempos</h2>
+  <div id="log"><div class="empty">Todavía no hay eventos registrados.</div></div>
+</section>
+<div class="note">Herramienta auxiliar de cronometraje. Sigue siempre el protocolo de soporte vital y las indicaciones del equipo responsable.</div>
+<div class="footer">malonso27</div>
+</main>
+<script>
+(()=>{
+ const clock=document.getElementById('clock'),status=document.getElementById('status'),log=document.getElementById('log');
+ const totalClock=document.getElementById('totalClock'),cycleClock=document.getElementById('cycleClock');
+ const intervalBox=document.getElementById('interval'),countdownClock=document.getElementById('countdownClock');
+ const rcpBtn=document.getElementById('rcp'),shockBtn=document.getElementById('shock'),epiBtn=document.getElementById('epi');
+ let active=false,rcpStart=null,rcpEnd=null,cycleStart=null,countdownStart=null,raf=null,entries=[],beatTimer=null,audioCtx=null,beatOn=false;
+ const fmt=ms=>{let s=Math.max(0,Math.floor(ms/1000));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+ const stamp=d=>new Date(d).toLocaleString('es-ES',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+ const timeOnly=d=>new Date(d).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+ function stop(){if(raf)cancelAnimationFrame(raf);raf=null;}
+ function render(){log.innerHTML='';if(!entries.length){log.innerHTML='<div class="empty">Todavía no hay eventos registrados.</div>';return}
+   entries.slice().reverse().forEach(e=>{let d=document.createElement('div');d.className='entry';let a=document.createElement('span');a.textContent=e.label+' · '+timeOnly(e.at);let b=document.createElement('strong');b.textContent=e.detail||'';d.append(a,b);log.append(d)});
+ }
+ function addEvent(type){const now=Date.now();entries.push({type,at:now,label:type,detail:''});render();return now;}
+ function beep(){try{const C=window.AudioContext||window.webkitAudioContext;if(C){const c=new C(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.value=.18;o.start();o.stop(c.currentTime+.6);}}catch(e){}if(navigator.vibrate)navigator.vibrate([250,120,250]);}
+ async function wake(){try{if('wakeLock'in navigator)await navigator.wakeLock.request('screen')}catch(e){}}
+ function draw(){const now=Date.now();
+   if(active){const total=now-rcpStart,cycle=now-cycleStart;totalClock.textContent=fmt(total);cycleClock.textContent=fmt(cycle);clock.textContent=fmt(cycle);}
+   else if(rcpEnd){const total=rcpEnd-rcpStart;totalClock.textContent=fmt(total);cycleClock.textContent='00:00';clock.textContent='00:00';}
+   if(countdownStart!==null){const remaining=Math.max(0,120000-(now-countdownStart));countdownClock.textContent=fmt(remaining);intervalBox.style.display='block';if(remaining===0){countdownStart=null;intervalBox.style.display='none';beep();status.textContent='Intervalo de 2 minutos finalizado';}}
+   if(active)status.textContent='RCP en curso · el ciclo se reinicia con cada descarga o adrenalina';
+   if(active||countdownStart!==null)raf=requestAnimationFrame(draw);
+ }
+ function startCycleCountdown(){countdownStart=Date.now();intervalBox.style.display='block';countdownClock.textContent='02:00';}
+ function recordAction(type){if(!active){status.textContent='Inicia la RCP antes de registrar eventos';return;}
+   const now=Date.now();entries.push({type,at:now,label:type,detail:'Ciclo: '+fmt(now-cycleStart)});cycleStart=now;clock.textContent='00:00';cycleClock.textContent='00:00';startCycleCountdown();render();if(!raf)draw();
+ }
+ function downloadTxt(){const duration=rcpEnd-rcpStart;const shocks=entries.filter(e=>e.type==='Descarga');const epis=entries.filter(e=>e.type==='Adrenalina');
+   const lines=['REGISTRO DE RCP','================','',`1. INICIO Y FIN DE LA RCP`,`Hora de inicio: ${stamp(rcpStart)}`,`Hora de finalización: ${stamp(rcpEnd)}`,`Duración total: ${fmt(duration)}`,'',`2. DESCARGAS (${shocks.length})`];
+   if(shocks.length)shocks.forEach((e,i)=>lines.push(`${i+1}. ${stamp(e.at)} (hora de la descarga)`));else lines.push('No se registraron descargas.');
+   lines.push('',`ADMINISTRACIONES DE ADRENALINA (${epis.length})`);
+   if(epis.length)epis.forEach((e,i)=>lines.push(`${i+1}. ${stamp(e.at)} (hora de administración)`));else lines.push('No se registraron administraciones de adrenalina.');
+   const venous=entries.filter(e=>e.type==='Vía venosa');const igels=entries.filter(e=>e.type==='i-gel');
+   lines.push('',`3. OTROS PROCEDIMIENTOS`,'VÍA VENOSA ('+venous.length+')');
+   if(venous.length)venous.forEach((e,i)=>lines.push(`${i+1}. ${stamp(e.at)} (hora de registro)`));else lines.push('No se registraron eventos de vía venosa.');
+   lines.push('','i-gel ('+igels.length+')');
+   if(igels.length)igels.forEach((e,i)=>lines.push(`${i+1}. ${stamp(e.at)} (hora de registro)`));else lines.push('No se registraron eventos de i-gel.');
+   lines.push('','4. PROGRAMA EN PRUEBAS','Creado y gestionado por BY MALONSO ENFERMERO','');
+   const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='registro_RCP_'+new Date(rcpStart).toISOString().replace(/[:.]/g,'-')+'.txt';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+ }
+ rcpBtn.addEventListener('click',()=>{
+   if(!active){stop();active=true;rcpStart=Date.now();rcpEnd=null;cycleStart=rcpStart;countdownStart=null;entries=[];render();totalClock.textContent='00:00';cycleClock.textContent='00:00';clock.textContent='00:00';status.textContent='RCP en curso';rcpBtn.innerHTML='FINALIZAR RCP<small>Generar y guardar informe TXT</small>';wake();draw();return;}
+   rcpEnd=Date.now();active=false;stop();countdownStart=null;intervalBox.style.display='none';const total=rcpEnd-rcpStart;totalClock.textContent=fmt(total);cycleClock.textContent='00:00';clock.textContent='00:00';status.textContent='RCP finalizada · generando informe TXT';rcpBtn.innerHTML='INICIO DE RCP<small>Iniciar nuevo registro</small>';downloadTxt();
+ });
+ shockBtn.addEventListener('click',()=>recordAction('Descarga'));
+ epiBtn.addEventListener('click',()=>recordAction('Adrenalina'));
+ document.getElementById('venous').addEventListener('click',()=>recordProcedure('Vía venosa'));
+ document.getElementById('igel').addEventListener('click',()=>recordProcedure('i-gel'));
+ document.getElementById('reset').addEventListener('click',()=>{if(active){status.textContent='Finaliza la RCP para cerrar y guardar el registro';return;}stop();countdownStart=null;intervalBox.style.display='none';clock.textContent='00:00';cycleClock.textContent='00:00';status.textContent='Cronómetro reiniciado';});
+ // Metrónomo independiente: 100 señales por minuto.
+ const beatBtn=document.getElementById('beat');
+ function clickSound(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;if(!audioCtx)audioCtx=new C();if(audioCtx.state==='suspended')audioCtx.resume();const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();osc.type='square';osc.frequency.value=1050;gain.gain.setValueAtTime(.0001,audioCtx.currentTime);gain.gain.exponentialRampToValueAtTime(.22,audioCtx.currentTime+.006);gain.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+.055);osc.connect(gain);gain.connect(audioCtx.destination);osc.start();osc.stop(audioCtx.currentTime+.06);}catch(e){}if(navigator.vibrate)navigator.vibrate(25);}
+ function toggleBeat(){if(beatOn){clearInterval(beatTimer);beatTimer=null;beatOn=false;beatBtn.classList.remove('active');beatBtn.setAttribute('aria-pressed','false');beatBtn.innerHTML='▶ INICIAR RITMO 100/MIN<small>Pitido regular cada 0,6 segundos</small>';return;}beatOn=true;clickSound();beatTimer=setInterval(clickSound,600);beatBtn.classList.add('active');beatBtn.setAttribute('aria-pressed','true');beatBtn.innerHTML='■ DETENER RITMO<small>100 señales por minuto · activo</small>';}
+ beatBtn.addEventListener('click',toggleBeat);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(active||countdownStart!==null)){stop();draw();}});
+})();
+</script>
+</body>
+</html>
